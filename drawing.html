@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JavaScript Drawing Application</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--bd:#999;--cv:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a1a;--fg:#eee;--bd:#666;--cv:#fff}}
+:root[data-theme="dark"]{--bg:#1a1a1a;--fg:#eee;--bd:#666;--cv:#fff}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font-family:system-ui,Arial,sans-serif;text-align:center}
+canvas{max-width:100%;border:2px solid var(--bd);background:var(--cv);cursor:crosshair;touch-action:none}
+select,button{font-size:16px;padding:6px 10px;margin:4px}
+</style>
+</head>
+<body>
+<h2>JavaScript Drawing Application</h2>
+<label>Shape:
+  <select id="shape">
+    <option value="line">Line</option>
+    <option value="rect">Rectangle</option>
+    <option value="circle">Circle</option>
+  </select>
+</label>
+<button id="clear">Clear</button><br>
+<canvas id="canvas" width="600" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const shapeSel = document.getElementById("shape");
+let startX, startY, drawing = false, snapshot;
+
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * canvas.width / r.width,
+    y: (e.clientY - r.top) * canvas.height / r.height
+  };
+}
+
+function drawShape(x1, y1, x2, y2) {
+  ctx.strokeStyle = "#1a1a1a";
+  ctx.lineWidth = 2;
+  const shape = shapeSel.value;
+  if (shape === "line") {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  } else if (shape === "rect") {
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  } else {
+    const r = Math.hypot(x2 - x1, y2 - y1);
+    ctx.beginPath();
+    ctx.arc(x1, y1, r, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+}
+
+canvas.addEventListener("mousedown", e => {
+  const p = pos(e);
+  startX = p.x; startY = p.y;
+  drawing = true;
+  snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+});
+
+canvas.addEventListener("mousemove", e => {   // live preview
+  if (!drawing) return;
+  const p = pos(e);
+  ctx.putImageData(snapshot, 0, 0);
+  drawShape(startX, startY, p.x, p.y);
+});
+
+canvas.addEventListener("mouseup", e => {
+  if (!drawing) return;
+  drawing = false;
+  const p = pos(e);
+  ctx.putImageData(snapshot, 0, 0);
+  drawShape(startX, startY, p.x, p.y);
+});
+
+document.getElementById("clear").onclick = () =>
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+</script>
+</body>
+</html>
